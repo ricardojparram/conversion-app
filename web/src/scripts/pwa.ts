@@ -152,7 +152,7 @@ export function initPwa(): void {
   const supportsNativePopover =
     banner !== null &&
     typeof HTMLElement !== "undefined" &&
-    Object.hasOwn(HTMLElement.prototype, "popover") &&
+    Object.prototype.hasOwnProperty.call(HTMLElement.prototype, "popover") &&
     typeof banner.showPopover === "function" &&
     typeof banner.hidePopover === "function";
 
