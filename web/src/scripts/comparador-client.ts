@@ -7,7 +7,8 @@ const fmt = (n: number) =>
 
 function initComparador() {
   const root = document.querySelector<HTMLElement>("[data-comparador-root]");
-  if (!root) return;
+  if (!root || root.dataset.initialized === "true") return;
+  root.dataset.initialized = "true";
 
   let bcvRate = Number(root.dataset.bcvRate) || 899.27;
   let marketRate = Number(root.dataset.marketRate) || 1074.76;

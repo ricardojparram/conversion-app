@@ -242,4 +242,5 @@ const { rates, initialCurrencyId = 1 } = Astro.props;
 <script>
   import { initHistoryDrawer } from "@/scripts/drawer-client";
   initHistoryDrawer();
+  document.addEventListener("astro:page-load", initHistoryDrawer);
 </script>

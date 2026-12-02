@@ -580,100 +580,108 @@ const presets = [10, 50, 100, 500];
   import { calculateBrecha } from "@/lib/rates/brecha";
   import { formatCurrency, formatNumber } from "@/lib/rates/format";
 
-  document.querySelectorAll<HTMLElement>("[data-brecha-calc]").forEach((root) => {
-    const bcvRate = Number(root.dataset.bcvRate ?? "0");
-    const usdtRate = Number(root.dataset.usdtRate ?? "0");
-    const input = root.querySelector<HTMLInputElement>("[data-brecha-input]");
-    const presetBtns = Array.from(
-      root.querySelectorAll<HTMLButtonElement>("[data-brecha-preset]"),
-    );
-    const amtEl = root.querySelector<HTMLElement>("[data-brecha-amount]");
-    const amtBEl = root.querySelector<HTMLElement>("[data-brecha-amount-b]");
-    const bcvTotalEl = root.querySelector<HTMLElement>("[data-brecha-bcv-total]");
-    const usdtTotalEl = root.querySelector<HTMLElement>("[data-brecha-usdt-total]");
-    const impactEl = root.querySelector<HTMLElement>("[data-brecha-impact]");
-    const impactUsdUsdtEl = root.querySelector<HTMLElement>(
-      "[data-brecha-impact-usd-usdt]",
-    );
-    const impactUsdBcvEl = root.querySelector<HTMLElement>(
-      "[data-brecha-impact-usd-bcv]",
-    );
-    const pctEl = root.querySelector<HTMLElement>("[data-brecha-pct]");
-    const bcvBarEl = root.querySelector<HTMLElement>("[data-brecha-bar-bcv]");
-    const usdtBaseBarEl = root.querySelector<HTMLElement>(
-      "[data-brecha-bar-usdt-base]",
-    );
-    const usdtGapBarEl = root.querySelector<HTMLElement>("[data-brecha-bar-usdt-gap]");
+  function initBrechaSummary() {
+    document.querySelectorAll<HTMLElement>("[data-brecha-calc]").forEach((root) => {
+      if (root.dataset.brechaInitialized === "true") return;
+      root.dataset.brechaInitialized = "true";
 
-    const applyAmount = (amount: number, syncInput: boolean) => {
-      const safeAmount = Number.isFinite(amount) && amount >= 0 ? amount : 0;
-      const result = calculateBrecha(bcvRate, usdtRate, safeAmount);
-      const amountText = formatNumber(safeAmount, {
-        precision: Number.isInteger(safeAmount) ? 0 : 2,
-      });
+      const bcvRate = Number(root.dataset.bcvRate ?? "0");
+      const usdtRate = Number(root.dataset.usdtRate ?? "0");
+      const input = root.querySelector<HTMLInputElement>("[data-brecha-input]");
+      const presetBtns = Array.from(
+        root.querySelectorAll<HTMLButtonElement>("[data-brecha-preset]"),
+      );
+      const amtEl = root.querySelector<HTMLElement>("[data-brecha-amount]");
+      const amtBEl = root.querySelector<HTMLElement>("[data-brecha-amount-b]");
+      const bcvTotalEl = root.querySelector<HTMLElement>("[data-brecha-bcv-total]");
+      const usdtTotalEl = root.querySelector<HTMLElement>("[data-brecha-usdt-total]");
+      const impactEl = root.querySelector<HTMLElement>("[data-brecha-impact]");
+      const impactUsdUsdtEl = root.querySelector<HTMLElement>(
+        "[data-brecha-impact-usd-usdt]",
+      );
+      const impactUsdBcvEl = root.querySelector<HTMLElement>(
+        "[data-brecha-impact-usd-bcv]",
+      );
+      const pctEl = root.querySelector<HTMLElement>("[data-brecha-pct]");
+      const bcvBarEl = root.querySelector<HTMLElement>("[data-brecha-bar-bcv]");
+      const usdtBaseBarEl = root.querySelector<HTMLElement>(
+        "[data-brecha-bar-usdt-base]",
+      );
+      const usdtGapBarEl = root.querySelector<HTMLElement>("[data-brecha-bar-usdt-gap]");
 
-      if (amtEl) amtEl.textContent = amountText;
-      if (amtBEl) amtBEl.textContent = amountText;
-      if (bcvTotalEl) bcvTotalEl.textContent = formatCurrency(result.bcvTotalBs, "Bs");
-      if (usdtTotalEl) usdtTotalEl.textContent = formatCurrency(result.usdtTotalBs, "Bs");
-      if (impactEl) {
-        const prefix = result.impactBs > 0 ? "+" : "";
-        impactEl.textContent = `${prefix}${formatCurrency(result.impactBs, "Bs")}`;
-      }
-      if (impactUsdUsdtEl) {
-        impactUsdUsdtEl.textContent = `$${formatNumber(result.impactUsdAtUsdt)}`;
-      }
-      if (impactUsdBcvEl) {
-        impactUsdBcvEl.textContent = `$${formatNumber(result.impactUsdAtBcv)}`;
-      }
-      if (pctEl) {
-        const pctPrefix = result.percentage > 0 ? "+" : "";
-        pctEl.textContent = `${pctPrefix}${formatNumber(result.percentage)}%`;
-      }
+      const applyAmount = (amount: number, syncInput: boolean) => {
+        const safeAmount = Number.isFinite(amount) && amount >= 0 ? amount : 0;
+        const result = calculateBrecha(bcvRate, usdtRate, safeAmount);
+        const amountText = formatNumber(safeAmount, {
+          precision: Number.isInteger(safeAmount) ? 0 : 2,
+        });
 
-      if (safeAmount <= 0 || (bcvRate <= 0 && usdtRate <= 0)) {
-        if (bcvBarEl) bcvBarEl.style.width = "0%";
-        if (usdtBaseBarEl) usdtBaseBarEl.style.width = "0%";
-        if (usdtGapBarEl) usdtGapBarEl.style.width = "0%";
-      } else if (usdtRate >= bcvRate && usdtRate > 0) {
-        const bcvPct = Math.max(0, Math.min(100, (bcvRate / usdtRate) * 100));
-        const gapPct = Math.max(0, 100 - bcvPct);
-        if (bcvBarEl) bcvBarEl.style.width = `${bcvPct.toFixed(2)}%`;
-        if (usdtBaseBarEl) usdtBaseBarEl.style.width = `${bcvPct.toFixed(2)}%`;
-        if (usdtGapBarEl) usdtGapBarEl.style.width = `${gapPct.toFixed(2)}%`;
-      } else {
-        const usdtPct =
-          bcvRate > 0 ? Math.max(0, Math.min(100, (usdtRate / bcvRate) * 100)) : 0;
-        if (bcvBarEl) bcvBarEl.style.width = "100%";
-        if (usdtBaseBarEl) usdtBaseBarEl.style.width = `${usdtPct.toFixed(2)}%`;
-        if (usdtGapBarEl) usdtGapBarEl.style.width = "0%";
-      }
+        if (amtEl) amtEl.textContent = amountText;
+        if (amtBEl) amtBEl.textContent = amountText;
+        if (bcvTotalEl) bcvTotalEl.textContent = formatCurrency(result.bcvTotalBs, "Bs");
+        if (usdtTotalEl) usdtTotalEl.textContent = formatCurrency(result.usdtTotalBs, "Bs");
+        if (impactEl) {
+          const prefix = result.impactBs > 0 ? "+" : "";
+          impactEl.textContent = `${prefix}${formatCurrency(result.impactBs, "Bs")}`;
+        }
+        if (impactUsdUsdtEl) {
+          impactUsdUsdtEl.textContent = `$${formatNumber(result.impactUsdAtUsdt)}`;
+        }
+        if (impactUsdBcvEl) {
+          impactUsdBcvEl.textContent = `$${formatNumber(result.impactUsdAtBcv)}`;
+        }
+        if (pctEl) {
+          const pctPrefix = result.percentage > 0 ? "+" : "";
+          pctEl.textContent = `${pctPrefix}${formatNumber(result.percentage)}%`;
+        }
+
+        if (safeAmount <= 0 || (bcvRate <= 0 && usdtRate <= 0)) {
+          if (bcvBarEl) bcvBarEl.style.width = "0%";
+          if (usdtBaseBarEl) usdtBaseBarEl.style.width = "0%";
+          if (usdtGapBarEl) usdtGapBarEl.style.width = "0%";
+        } else if (usdtRate >= bcvRate && usdtRate > 0) {
+          const bcvPct = Math.max(0, Math.min(100, (bcvRate / usdtRate) * 100));
+          const gapPct = Math.max(0, 100 - bcvPct);
+          if (bcvBarEl) bcvBarEl.style.width = `${bcvPct.toFixed(2)}%`;
+          if (usdtBaseBarEl) usdtBaseBarEl.style.width = `${bcvPct.toFixed(2)}%`;
+          if (usdtGapBarEl) usdtGapBarEl.style.width = `${gapPct.toFixed(2)}%`;
+        } else {
+          const usdtPct =
+            bcvRate > 0 ? Math.max(0, Math.min(100, (usdtRate / bcvRate) * 100)) : 0;
+          if (bcvBarEl) bcvBarEl.style.width = "100%";
+          if (usdtBaseBarEl) usdtBaseBarEl.style.width = `${usdtPct.toFixed(2)}%`;
+          if (usdtGapBarEl) usdtGapBarEl.style.width = "0%";
+        }
+
+        for (const btn of presetBtns) {
+          const presetVal = Number(btn.dataset.brechaPreset ?? "0");
+          const isActive = Math.abs(safeAmount - presetVal) < 0.0001;
+          btn.classList.toggle("is-active", isActive);
+          btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+        }
+
+        if (syncInput && input) {
+          input.value = String(safeAmount);
+        }
+      };
 
       for (const btn of presetBtns) {
-        const presetVal = Number(btn.dataset.brechaPreset ?? "0");
-        const isActive = Math.abs(safeAmount - presetVal) < 0.0001;
-        btn.classList.toggle("is-active", isActive);
-        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+        btn.addEventListener("click", () => {
+          const val = Number(btn.dataset.brechaPreset ?? "100");
+          applyAmount(val, true);
+        });
       }
 
-      if (syncInput && input) {
-        input.value = String(safeAmount);
+      if (input) {
+        input.addEventListener("input", () => {
+          const parsed = Number.parseFloat(input.value);
+          const amount = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+          applyAmount(amount, false);
+        });
       }
-    };
+    });
+  }
 
-    for (const btn of presetBtns) {
-      btn.addEventListener("click", () => {
-        const val = Number(btn.dataset.brechaPreset ?? "100");
-        applyAmount(val, true);
-      });
-    }
-
-    if (input) {
-      input.addEventListener("input", () => {
-        const parsed = Number.parseFloat(input.value);
-        const amount = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
-        applyAmount(amount, false);
-      });
-    }
-  });
+  initBrechaSummary();
+  document.addEventListener("astro:page-load", initBrechaSummary);
 </script>

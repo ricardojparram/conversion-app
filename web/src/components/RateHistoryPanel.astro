@@ -1542,4 +1542,5 @@ const initialLatestRateText = singleSeries
 <script>
   import { initStandaloneHistoryPanels } from "@/scripts/history-client";
   initStandaloneHistoryPanels();
+  document.addEventListener("astro:page-load", initStandaloneHistoryPanels);
 </script>

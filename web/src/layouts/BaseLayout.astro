@@ -148,10 +148,14 @@ if (!Astro.isPrerendered && meta.robots.includes("noindex")) {
       import { initNavbar } from "@/scripts/navbar";
       import { initPwa } from "@/scripts/pwa";
       import { initThemeToggle } from "@/scripts/theme";
-      initNavbar();
-      initThemeToggle();
-      initPwa();
-      initLiveTimestamps();
+      function bootLayout() {
+        initNavbar();
+        initThemeToggle();
+        initPwa();
+        initLiveTimestamps();
+      }
+      bootLayout();
+      document.addEventListener("astro:page-load", bootLayout);
     </script>
   </body>
 </html>

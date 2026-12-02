@@ -4,7 +4,8 @@ import { initHistoryPanel } from "./history-client";
 export function initHistoryDrawer(): void {
   if (typeof document === "undefined") return;
   const dialog = document.getElementById("history-dialog") as HTMLDialogElement | null;
-  if (!dialog) return;
+  if (!dialog || dialog.dataset.drawerInitialized === "true") return;
+  dialog.dataset.drawerInitialized = "true";
 
   const panel = dialog.querySelector<HTMLElement>("[data-history-panel]");
   const closeBtn = dialog.querySelector<HTMLButtonElement>("[data-dialog-close]");

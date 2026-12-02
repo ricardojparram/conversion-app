@@ -62,6 +62,8 @@ export function syncThemeColorMeta(
   });
 }
 
+let globalThemeListenersBound = false;
+
 export function initThemeToggle(): void {
   if (typeof document === "undefined" || typeof window === "undefined") return;
 
@@ -78,7 +80,7 @@ export function initThemeToggle(): void {
   const syncAriaState = (content: string | null) => {
     const rendered = resolveRenderedScheme(content, mq.matches);
     const isDark = rendered === "dark";
-    toggleBtns.forEach((btn) => {
+    document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((btn) => {
       btn.setAttribute("aria-pressed", isDark ? "true" : "false");
       btn.setAttribute(
         "aria-label",
@@ -88,7 +90,9 @@ export function initThemeToggle(): void {
   };
 
   const applyMeta = (content: ColorSchemePreference) => {
-    meta.setAttribute("content", content);
+    const currentMeta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+    if (!currentMeta) return;
+    currentMeta.setAttribute("content", content);
     syncThemeColorMeta(document, content);
     syncAriaState(content);
   };
@@ -99,7 +103,9 @@ export function initThemeToggle(): void {
     if (toggleBtn.dataset.themeInitialized === "true") return;
     toggleBtn.dataset.themeInitialized = "true";
     toggleBtn.addEventListener("click", () => {
-      const next = computeNextColorScheme(meta.getAttribute("content"), mq.matches);
+      const currentMeta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+      if (!currentMeta) return;
+      const next = computeNextColorScheme(currentMeta.getAttribute("content"), mq.matches);
       applyMeta(next.metaContent);
       try {
         if (next.stored === null) {
@@ -113,12 +119,16 @@ export function initThemeToggle(): void {
     });
   });
 
-  mq.addEventListener("change", () => {
-    syncAriaState(meta.getAttribute("content"));
-  });
+  if (!globalThemeListenersBound) {
+    globalThemeListenersBound = true;
+    mq.addEventListener("change", () => {
+      const currentMeta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+      syncAriaState(currentMeta?.getAttribute("content") ?? null);
+    });
 
-  window.addEventListener("storage", (event) => {
-    if (event.key !== STORAGE_KEY) return;
-    applyMeta(normalizeStoredColorScheme(event.newValue));
-  });
+    window.addEventListener("storage", (event) => {
+      if (event.key !== STORAGE_KEY) return;
+      applyMeta(normalizeStoredColorScheme(event.newValue));
+    });
+  }
 }

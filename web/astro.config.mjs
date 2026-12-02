@@ -48,10 +48,40 @@ const siteUrl =
   normalizeSiteOrigin(process.env.VERCEL_URL) ||
   "https://cambiorapido.app";
 
+function precacheManifestIntegration() {
+  return {
+    name: "cr-precache-manifest",
+    hooks: {
+      "astro:build:done"({ dir }) {
+        const clientDir = fileURLToPath(dir);
+        const astroDir = path.join(clientDir, "_astro");
+        const assets = [];
+        if (fs.existsSync(astroDir)) {
+          for (const entry of fs.readdirSync(astroDir).sort()) {
+            if (
+              entry.endsWith(".js") ||
+              entry.endsWith(".css") ||
+              (/^poppins-latin(?:-ext)?-.*\.woff2$/i.test(entry))
+            ) {
+              assets.push(`/_astro/${entry}`);
+            }
+          }
+        }
+        fs.writeFileSync(
+          path.join(clientDir, "precache-manifest.json"),
+          JSON.stringify({ assets }, null, 2),
+          "utf-8",
+        );
+      },
+    },
+  };
+}
+
 export default defineConfig({
   site: siteUrl,
   output: "static",
   trailingSlash: "never",
+  integrations: [precacheManifestIntegration()],
   build: {
     // Emit every stylesheet as an external /_astro/*.css asset so CSP
     // style-src-elem 'self' never blocks auto-inlined small page styles.

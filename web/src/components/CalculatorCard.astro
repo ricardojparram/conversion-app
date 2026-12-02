@@ -536,6 +536,9 @@ const updatedLabel = activeRate
     border: 0;
     background: transparent;
     cursor: text;
+    -webkit-user-select: text;
+    user-select: text;
+    touch-action: manipulation;
     z-index: 1;
   }
 
@@ -1059,4 +1062,5 @@ const updatedLabel = activeRate
 <script>
   import { initCalculator } from "@/scripts/calculator-client";
   initCalculator();
+  document.addEventListener("astro:page-load", initCalculator);
 </script>

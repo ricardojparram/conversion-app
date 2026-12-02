@@ -123,7 +123,7 @@ function setupCalculatorRoot(root: HTMLElement): void {
     parsedRates = loadRatesCache();
   }
 
-  let isSilentRecoveryPending = !hadSsrRates && parsedRates.length === 0 && (typeof navigator === "undefined" || navigator.onLine !== false);
+  let isSilentRecoveryPending = !hadSsrRates && parsedRates.length === 0;
   let state: CalculatorState = createCalculatorState(parsedRates, initialCurrencyId);
 
   const bsInput = root.querySelector<HTMLInputElement>("#calc-bs-input");
@@ -208,8 +208,14 @@ function setupCalculatorRoot(root: HTMLElement): void {
     bsDisplay.textContent = bsFormatted;
     foreignDisplay.textContent = foreignFormatted;
 
-    bsInput.value = String(state.bsCents);
-    foreignInput.value = String(state.foreignCents);
+    const nextBsValue = String(state.bsCents);
+    const nextForeignValue = String(state.foreignCents);
+    if (bsInput.value !== nextBsValue) {
+      bsInput.value = nextBsValue;
+    }
+    if (foreignInput.value !== nextForeignValue) {
+      foreignInput.value = nextForeignValue;
+    }
     bsInput.setAttribute("aria-valuetext", `${bsFormatted} Bolívares`);
     foreignInput.setAttribute("aria-valuetext", `${foreignFormatted} ${targetLabel}`);
 
@@ -260,6 +266,7 @@ function setupCalculatorRoot(root: HTMLElement): void {
   };
 
   const keepCaretAtEnd = (input: HTMLInputElement) => {
+    if (document.activeElement !== input) return;
     const len = input.value.length;
     try {
       input.setSelectionRange(len, len);
@@ -386,6 +393,7 @@ function setupCalculatorRoot(root: HTMLElement): void {
       state = resetOnFocus(state);
       render();
       keepCaretAtEnd(input);
+      window.requestAnimationFrame(() => keepCaretAtEnd(input));
     });
 
     input.addEventListener("click", () => {
@@ -415,11 +423,24 @@ function setupCalculatorRoot(root: HTMLElement): void {
       });
 
       let pressTimer: number | undefined;
+      let startX = 0;
+      let startY = 0;
       wrapper.addEventListener("pointerdown", (event) => {
         if ((event.target as HTMLElement)?.closest("[data-copy-btn]")) return;
+        startX = event.clientX;
+        startY = event.clientY;
         pressTimer = window.setTimeout(() => {
           showPasteTooltip();
         }, 450);
+      });
+      wrapper.addEventListener("pointermove", (event) => {
+        if (
+          pressTimer !== undefined &&
+          (Math.abs(event.clientX - startX) > 10 || Math.abs(event.clientY - startY) > 10)
+        ) {
+          window.clearTimeout(pressTimer);
+          pressTimer = undefined;
+        }
       });
       wrapper.addEventListener("pointerup", () => window.clearTimeout(pressTimer));
       wrapper.addEventListener("pointercancel", () => window.clearTimeout(pressTimer));
@@ -474,18 +495,16 @@ function setupCalculatorRoot(root: HTMLElement): void {
     .forEach(attachSourceHandler);
 
   const refreshRatesFromApi = async (notifyUser: boolean) => {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      if (notifyUser) {
-        showToast("error", "Sin conexión");
-      } else {
-        isSilentRecoveryPending = false;
-        render();
-      }
+    const isOffline = typeof navigator !== "undefined" && navigator.onLine === false;
+    if (notifyUser && isOffline) {
+      showToast("error", "Sin conexión");
       return;
     }
-    if (refreshBtn) refreshBtn.setAttribute("data-loading", "true");
+    if (refreshBtn && notifyUser) refreshBtn.setAttribute("data-loading", "true");
     try {
-      const resp = await fetch("/api/rates.json", { cache: "no-cache" });
+      const resp = await fetch("/api/rates.json", {
+        cache: isOffline ? "default" : "no-cache",
+      });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const payload = (await resp.json()) as { ok?: boolean; rates?: ResolvedRate[] };
       if (!payload.ok || !Array.isArray(payload.rates) || payload.rates.length === 0) {
